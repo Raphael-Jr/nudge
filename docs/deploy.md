@@ -97,16 +97,23 @@ pm2 save
 If a user changes their server password, they re-enter it in the app. If the
 tunnel address changes, they paste the new one.
 
-## Optional: no-CORS mode with a per-user Worker
+## Optional: no-CORS mode (same-origin front door)
 
-`service set cors` is the only setup step that touches the server. For people who
-don't want to restart their server, ship a small Cloudflare Worker they deploy to
-their **own** account: it serves the app and proxies `/api/*` to their tunnel,
-adding Basic auth server-side. Same origin means no CORS.
+`service set cors` is the only setup step that touches the server, and it
+restarts it. The alternative is to serve the app from the machine itself:
 
-Trade-off: that Worker sees the password in transit. It must never log headers,
-and it must be deployed per user — never share one proxy across users. Not
-shipped by default for that reason.
+```bash
+cd app && npm run build && cd ..
+node tools/serve.mjs          # serves dist + proxies /api with auth injected
+tailscale serve --bg 8787     # https://<machine>.<tailnet>.ts.net
+```
+
+The phone opens one origin, so there is no CORS and no password in the browser.
+Only tailnet devices can reach it. This is the recommended private setup; the
+hosted Pages app is for people who want a public URL.
+
+A per-user Cloudflare Worker proxy would achieve the same, but it sees the
+password in transit and must be deployed per user — not shipped by default.
 
 ## Costs (free tiers)
 

@@ -9,6 +9,9 @@ Web Push notifications. Built for a phone, but works in any browser.
 
 - `app/` — Vite + React + TypeScript PWA. No UI library, hand-written CSS.
 - `bridge/` — dependency-light Node ESM service (only `web-push`).
+- `tools/serve.mjs` — same-origin front door: serves `app/dist` and proxies
+  `/api/*` to the local server with the password injected. Designed for
+  `tailscale serve`; removes CORS and keeps the password off the phone.
 - `docs/` — research findings, architecture, roadmap. Read `docs/research.md`
   before changing API usage; it lists the exact endpoints and event shapes
   verified against OpenCode 2.3.0.
@@ -29,6 +32,10 @@ node src/index.mjs --status
 node src/index.mjs --test
 node test/push-integration.mjs
 node test/rules-test.mjs
+
+# same-origin front door (Tailscale / LAN)
+node tools/serve.mjs       # http://127.0.0.1:8787
+tailscale serve --bg 8787  # https://<machine>.<tailnet>.ts.net
 ```
 
 ## Invariants (do not break)

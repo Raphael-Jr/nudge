@@ -1203,7 +1203,7 @@ function ConnectScreen({
 
         <label className="field">
           <b>Server URL</b>
-          <em>Your OpenTunnel address or Tailscale URL — leave empty for the local dev proxy.</em>
+          <em>Your tunnel or Tailscale URL. Leave empty when this app is served by the OpenCode machine.</em>
           <input
             inputMode="url"
             autoCapitalize="off"

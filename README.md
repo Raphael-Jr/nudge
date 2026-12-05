@@ -68,6 +68,41 @@ Sans** (titles) and **IBM Plex Mono** (everything measured). The alarm screen is
 the one place the palette goes full-bleed — orange for "needs you", cream for
 "finished" — so it reads at a glance from across the room.
 
+## Private access with Tailscale (recommended)
+
+The hosted Pages app needs `opencode service set cors` (and a server restart) to
+talk to your machine. If you'd rather avoid that — and avoid a public URL — use
+the same-origin front door instead. It serves the built app and proxies `/api/*`
+with the password injected, so there is no CORS and the phone never stores the
+password.
+
+1. Install Tailscale on the PC and the phone, signed into the same tailnet.
+2. Build and run the front door:
+
+   ```bash
+   cd app && npm run build && cd ..
+   node tools/serve.mjs          # http://127.0.0.1:8787
+   ```
+
+   Keep it alive: `pm2 start tools/serve.mjs --name nudge-web && pm2 save`.
+
+3. Expose it to the tailnet:
+
+   ```bash
+   tailscale serve --bg 8787
+   ```
+
+   Tailscale prints `https://<machine>.<tailnet>.ts.net`. If it says HTTPS is
+   disabled, enable HTTPS certificates for the tailnet in the admin console.
+
+4. On the phone: open that URL → Add to Home Screen → **Connect with both fields
+   empty**. The front door supplies the password.
+
+5. Run the bridge (`npx nudge-bridge`) and enable push in Settings.
+
+Only devices in your tailnet can reach that URL, and push still works because
+the origin is HTTPS.
+
 ## Hosting and sharing
 
 Nudge is already deployed at **<https://usenudge.pages.dev>** (Cloudflare Pages,
