@@ -1,0 +1,23 @@
+{
+  "name": "opencode-monitor-bridge",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Local Web Push bridge for OpenCode Monitor. Watches the OpenCode event stream and sends push notifications to paired devices.",
+  "bin": {
+    "opencode-monitor-bridge": "src/index.mjs"
+  },
+  "scripts": {
+    "start": "node src/index.mjs",
+    "dev": "node src/index.mjs --verbose",
+    "discover": "node src/index.mjs --discover",
+    "status": "node src/index.mjs --status",
+    "test": "node src/index.mjs --test"
+  },
+  "dependencies": {
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "selfsigned": "^5.5.0"
+  }
+}

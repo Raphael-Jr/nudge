@@ -1,0 +1,173 @@
+# OpenCode Monitor
+
+A pocket command center for OpenCode sessions: see how many agents are running,
+which ones are blocked on an approval or a question, and get an alarm-style push
+when a run finishes while you were away.
+
+It is a **PWA** plus a tiny **local bridge**. No cloud account, no relay of ours,
+no inbound port. The phone talks to your OpenCode server directly (OpenTunnel,
+Tailscale, or your LAN), and the bridge sends Web Push straight to Apple/Google
+using keys generated in the browser.
+
+![Dashboard](docs/screenshot-dashboard.png)
+
+![Alarm](docs/screenshot-alarm.png)
+
+## Why this shape
+
+| Requirement | How it is met |
+| --- | --- |
+| Works from anywhere, not just the LAN | OpenCode V2 already ships `opencode pair --remote` (OpenTunnel): E2E-encrypted HTTPS to your server, password-protected. Tailscale works too. |
+| "How many agents are running?" | `GET /api/session/active` + `time.busy` / `time.idle` per session. |
+| "Which ones are stuck on a question?" | First-class pending queues: `GET /api/session/{id}/permission` and `/form`. Both can be **answered from the phone**. |
+| "Tell me when it finishes" | `time.idle > time.viewed` is literally "finished but unseen". |
+| Alarm, not a whisper | Critical pushes are `urgency: high`, sticky, and repeat every 90s until resolved. Tapping opens a full-screen alarm view with a looping tone. |
+| No app store, one codebase | Installable PWA (iOS 16.4+, Android, desktop). |
+
+### The honest limitation
+
+A **web** app cannot trigger a true full-screen alarm on iOS (that needs a native
+app with the Critical Alerts entitlement). What this does instead:
+
+1. A high-priority push arrives with sound (add the web app to a Focus mode's
+   allowed apps so Focus doesn't silence it).
+2. The notification **repeats** every 90 seconds while the item is unresolved —
+   the alarm is server-driven, so it works even when the app is closed.
+3. Tapping it opens a full-screen takeover: black/red, giant type, looping tone,
+   vibration on Android, screen wake lock.
+
+On Android the notification is also sticky (`requireInteraction`) and vibrates.
+If you need a literal klaxon at 3am, see [docs/roadmap.md](docs/roadmap.md) for
+the optional Pushover/ntfy escalation tier.
+
+## Repository layout
+
+```
+app/        Vite + React PWA (dashboard, actions, push subscription, alarm)
+bridge/     Node service on the OpenCode machine (event stream → Web Push)
+docs/       research, architecture, roadmap
+```
+
+## Quick start
+
+### 1. Run the PWA
+
+```bash
+cd app
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173>. The dev server proxies `/api` to
+`http://127.0.0.1:28894` and injects the local service password, so you can just
+press **Connect** with both fields empty.
+
+Want to see the UI without a server? Open <http://localhost:5173/?demo=1>.
+
+### 2. Run the bridge
+
+```bash
+cd bridge
+npm install
+node src/index.mjs --discover   # sanity check: finds the server + password
+node src/index.mjs --status     # what the bridge sees right now
+node src/index.mjs              # run it for real
+```
+
+Discovery reads `~/.config/opencode/service.json` and asks the bundled
+`opencode-cli` for the live URL. Override with `OPENCODE_URL` /
+`OPENCODE_PASSWORD`.
+
+### 3. Pair your phone
+
+1. Serve the built app over **HTTPS** (localhost is also a secure context).
+2. Open it on the phone and connect with your server URL + password.
+3. **iPhone:** Safari → Share → **Add to Home Screen**, then open it from the
+   icon. Push only works for the installed web app.
+4. In the app: **Settings → Push to this device**.
+5. The app creates a session titled `OpenCode Monitor` and stores the push
+   subscription in that session's metadata. The bridge reads it from there.
+6. **Settings → Send test push**.
+
+The bridge must be running for pushes to arrive.
+
+### 4. Reach the server from anywhere
+
+On the machine running OpenCode:
+
+```bash
+opencode pair --remote
+```
+
+That prints a one-time, E2E-encrypted HTTPS address for your server. Use it as
+the **Server URL** in the app. Pairing links expire in 5 minutes; the address
+itself stays valid while remote access is on.
+
+If the app is hosted on a different origin, allow it once:
+
+```bash
+opencode service set cors https://your-app.example.com
+opencode service restart
+```
+
+(Already have Tailscale? Use the machine's tailnet URL instead — no public
+exposure at all.)
+
+### 5. Keep the bridge running
+
+```bash
+pm2 start bridge/src/index.mjs --name opencode-monitor
+pm2 save
+pm2-startup install   # or pm2-windows-startup on Windows
+```
+
+## What the bridge sends
+
+| Event | Push | Repeats |
+| --- | --- | --- |
+| `permission.asked` | **Approval needed** — action + resource + project | every 90s, up to 6× |
+| `form.created` | **Question waiting** — the agent's question | every 90s, up to 6× |
+| `session.idle` and `idle > viewed` | **Finished** — project + duration | once |
+| `session.execution.failed` | **Run failed** — error + project | once |
+| `session.status.type === retry` | **Retrying** — attempt N | max 1 per 10 min |
+
+Deduped by session and event, debounced 6s for finishes, filtered per device
+(everything / critical only / finishes only), and quiet-hours aware.
+
+## Security model
+
+- Passwords and push subscriptions live in `localStorage` and in your OpenCode
+  database (the monitor session metadata). Nothing is sent to a third party.
+- Push payloads are encrypted end-to-end between the bridge and the browser
+  (aes128gcm). Apple/Google see ciphertext.
+- The bridge opens **no ports**. It only makes outbound requests.
+- `opencode pair --remote` exposes the server to the internet behind its
+  password — use a long one (`opencode service set password`). Tailscale avoids
+  public exposure entirely.
+- **Privacy mode** shows counts instead of session titles on the lock screen.
+
+## Commands
+
+```bash
+# app
+npm run dev          # dev server (proxy + auth injection)
+npm run build        # typecheck + static build
+npm run preview      # serve the build
+
+# bridge
+node src/index.mjs --discover
+node src/index.mjs --status
+node src/index.mjs --test
+node test/push-integration.mjs   # VAPID/JWT/encryption checks, no phone needed
+node test/rules-test.mjs         # notification rules with a fake server
+```
+
+## Compatibility
+
+Built and verified against **OpenCode 2.3.0** on Windows (desktop app + bundled
+`opencode-cli`). The API surface it uses is documented in
+[docs/research.md](docs/research.md); the only experimental endpoint in the
+critical path is avoided entirely (subscriptions ride on session metadata).
+
+V1 (`1.x`) is out of scope: it has a different API, no forms, and different
+permission semantics.
