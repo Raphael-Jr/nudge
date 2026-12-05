@@ -69,7 +69,7 @@ async function main() {
   const { url, info } = await discover({ password, log });
   const api = new OpenCodeHttp({ url, password });
   const pusher = new Pusher(log);
-  const rules = new Rules({ api, pusher, log: debug });
+  const rules = new Rules({ api, pusher, log });
 
   // The --test command sends its own push; suppress the automatic one that
   // bootstrap would fire when it sees the last testAt from the app.
@@ -97,6 +97,10 @@ async function main() {
 
   let stopping = false;
   const ticker = setInterval(() => void rules.tick().catch((e) => log(`tick: ${e.message}`)), 10_000);
+  const poller = setInterval(
+    () => void rules.pollFinishes().catch((e) => log(`poll: ${e.message}`)),
+    3_000,
+  );
   const syncer = setInterval(() => void rules.syncMetadata(), 60_000);
 
   process.on("SIGINT", shutdown);
@@ -104,6 +108,7 @@ async function main() {
   function shutdown() {
     stopping = true;
     clearInterval(ticker);
+    clearInterval(poller);
     clearInterval(syncer);
     log("stopping");
     setTimeout(() => process.exit(0), 50).unref();

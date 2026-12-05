@@ -78,7 +78,8 @@ export class Rules {
     }
     if (typeof meta.testAt === "number" && meta.testAt > this.seenTestAt) {
       this.seenTestAt = meta.testAt;
-      void this.sendTest();
+      // Only honor a fresh request; do not replay an old test on every restart.
+      if (this.now() - meta.testAt < 60_000) void this.sendTest();
     }
   }
 
@@ -228,6 +229,7 @@ export class Rules {
 
       case "session.status":
         if (d.status?.type === "retry") await this.onRetry(d.sessionID, d.status);
+        else if (d.status?.type === "idle") await this.onIdle(d.sessionID);
         break;
 
       case "session.idle":
@@ -337,14 +339,29 @@ export class Rules {
     this.remember(session);
 
     // Still working (new prompt arrived), or it needs input (already pushed).
-    if (this.isRunning(session)) return;
+    if (this.isRunning(session)) {
+      this.log(`finish skipped ${sessionID}: still running`);
+      return;
+    }
     const idle = session.time?.idle;
-    if (!idle) return;
-    if (!this.settings.finishWhenViewed && idle <= (session.time?.viewed ?? 0)) return;
-    if (this.anyPendingFor(sessionID)) return;
+    if (!idle) {
+      this.log(`finish skipped ${sessionID}: no idle timestamp`);
+      return;
+    }
+    if (!this.settings.finishWhenViewed && idle <= (session.time?.viewed ?? 0)) {
+      this.log(`finish skipped ${sessionID}: already viewed`);
+      return;
+    }
+    if (this.anyPendingFor(sessionID)) {
+      this.log(`finish skipped ${sessionID}: pending input`);
+      return;
+    }
 
     const key = `finish:${sessionID}:${idle}`;
-    if (this.sent.has(key)) return;
+    if (this.sent.has(key)) {
+      this.log(`finish skipped ${sessionID}: duplicate`);
+      return;
+    }
     this.sent.set(key, this.now());
 
     if (session.parentID) return; // subagents report to their parent
@@ -462,9 +479,40 @@ export class Rules {
     }
   }
 
-  /** After a reconnect: rebuild pending items we may have missed. */
-  async reconcile() {
+  /**
+   * Safety net for the finish rule: events can be missed (SSE drops, or a
+   * server that reports idle only via session.status). Poll the newest
+   * sessions and send any finish that has not been seen yet. Old idles are
+   * marked as handled so a restart does not replay history.
+   */
+  async pollFinishes() {
+    let sessions;
     try {
+      sessions = await this.api.sessions(20);
+    } catch {
+      return;
+    }
+    for (const session of sessions) {
+      this.remember(session);
+      if (session.parentID) continue;
+      if (this.isRunning(session)) continue;
+      const idle = session.time?.idle;
+      if (!idle) continue;
+      if (!this.settings.finishWhenViewed && idle <= (session.time?.viewed ?? 0)) continue;
+
+      const key = `finish:${session.id}:${idle}`;
+      if (this.sent.has(key)) continue;
+      if (this.now() - idle > 120_000) {
+        this.sent.set(key, this.now());
+        continue;
+      }
+      if (this.anyPendingFor(session.id)) continue;
+      await this.pushFinish(session.id);
+    }
+  }
+
+  /** After a reconnect: rebuild pending items we may have missed. */
+  async reconcile() {    try {
       const sessions = await this.api.sessions(40);
       for (const s of sessions) this.remember(s);
 
