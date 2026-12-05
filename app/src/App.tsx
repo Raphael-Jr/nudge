@@ -900,6 +900,7 @@ function SettingsSheet({
   const device = useMemo(() => deviceIdentity(), []);
   const [quiet, setQuiet] = useState(false);
   const [privacy, setPrivacy] = useState(false);
+  const [finishAlways, setFinishAlways] = useState(false);
 
   const api = monitor.api;
 
@@ -914,6 +915,8 @@ function SettingsSheet({
         if (!alive) return;
         const devices = (session?.metadata?.monitor as { devices?: Record<string, unknown> } | undefined)?.devices;
         setPushOn(!!devices?.[device.id]);
+        const settings = (session?.metadata?.monitor as { settings?: { finishWhenViewed?: boolean } } | undefined)?.settings;
+        if (typeof settings?.finishWhenViewed === "boolean") setFinishAlways(settings.finishWhenViewed);
       })
       .catch(() => undefined);
     return () => {
@@ -993,6 +996,28 @@ function SettingsSheet({
                 <option value="critical">Critical only</option>
                 <option value="finish">Finishes only</option>
               </select>
+            </div>
+
+            <div className="setting-row">
+              <div>
+                <b>Finish alerts</b>
+                <span>also when I&apos;m looking at the session</span>
+              </div>
+              <button
+                className={`switch ${finishAlways ? "switch-on" : ""}`}
+                onClick={() => {
+                  const next = !finishAlways;
+                  setFinishAlways(next);
+                  if (api)
+                    void api
+                      .patchMonitorMeta((meta) => {
+                        meta.settings = { ...(meta.settings ?? {}), finishWhenViewed: next };
+                      })
+                      .catch(() => undefined);
+                }}
+              >
+                <span />
+              </button>
             </div>
 
             <div className="setting-row">

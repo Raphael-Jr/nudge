@@ -15,6 +15,7 @@ const DEFAULT_SETTINGS = {
   maxRepeats: 6,
   quietHours: { enabled: false, start: "23:00", end: "08:00", criticalOnly: true },
   privacy: false,
+  finishWhenViewed: false,
 };
 
 const DEFAULTS = {
@@ -338,7 +339,8 @@ export class Rules {
     // Still working (new prompt arrived), or it needs input (already pushed).
     if (this.isRunning(session)) return;
     const idle = session.time?.idle;
-    if (!idle || idle <= (session.time?.viewed ?? 0)) return;
+    if (!idle) return;
+    if (!this.settings.finishWhenViewed && idle <= (session.time?.viewed ?? 0)) return;
     if (this.anyPendingFor(sessionID)) return;
 
     const key = `finish:${sessionID}:${idle}`;

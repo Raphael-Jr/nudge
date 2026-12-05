@@ -123,6 +123,8 @@ export type MonitorSettings = {
   maxRepeats: number;
   quietHours: { enabled: boolean; start: string; end: string; criticalOnly: boolean };
   privacy: boolean;
+  /** Also send a finish push when the session was already viewed. */
+  finishWhenViewed: boolean;
 };
 
 export type MonitorMeta = {
