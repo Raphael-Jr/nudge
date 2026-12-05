@@ -71,6 +71,10 @@ async function main() {
   const pusher = new Pusher(log);
   const rules = new Rules({ api, pusher, log: debug });
 
+  // The --test command sends its own push; suppress the automatic one that
+  // bootstrap would fire when it sees the last testAt from the app.
+  if (testOnly) rules.seenTestAt = Number.MAX_SAFE_INTEGER;
+
   await rules.bootstrap();
   await rules.reconcile();
 
