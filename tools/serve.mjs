@@ -29,13 +29,19 @@ const corsOrigin = process.env.NUDGE_CORS_ORIGIN || "https://usenudge.pages.dev"
 function corsHeaders(req) {
   const origin = req.headers.origin;
   if (origin !== corsOrigin) return { vary: "origin" };
-  return {
+  const headers = {
     "access-control-allow-origin": origin,
     "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
     "access-control-allow-headers": "authorization, content-type",
     "access-control-max-age": "86400",
     vary: "origin",
   };
+  // Chrome's Private Network Access: a public page (Pages) calling a
+  // tailnet/private address needs this on the preflight.
+  if (req.headers["access-control-request-private-network"] === "true") {
+    headers["access-control-allow-private-network"] = "true";
+  }
+  return headers;
 }
 
 const types = {
@@ -122,6 +128,7 @@ function staticFile(req, res) {
 
 const server = http.createServer((req, res) => {
   const { pathname } = new URL(req.url, "http://nudge");
+  console.log(`${req.method} ${pathname} origin=${req.headers.origin ?? "-"}`);
   if (pathname === "/healthz") {
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({ ok: true, upstream: upstream.origin }));

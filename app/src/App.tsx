@@ -48,6 +48,32 @@ export default function App() {
   const monitor = useMonitor(conn, demo);
   const now = useNow(1000);
 
+  // When served by the same-origin front door, there is nothing to configure:
+  // probe /healthz and connect with empty credentials. The Pages build gets
+  // index.html here (not JSON), so it still shows the Connect screen.
+  useEffect(() => {
+    if (conn || demo) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch("/healthz", { headers: { accept: "application/json" } });
+        if (!res.ok) return;
+        if (!(res.headers.get("content-type") ?? "").includes("application/json")) return;
+        const body = (await res.json()) as { ok?: boolean };
+        if (alive && body?.ok) {
+          const next: Connection = { baseUrl: "", password: "" };
+          saveConnection(next);
+          setConn(next);
+        }
+      } catch {
+        /* not the front door */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [conn, demo]);
+
   const view = useCallback(
     (id: string | null) => monitor.snapshot?.views.find((v) => v.session.id === id) ?? null,
     [monitor.snapshot],
