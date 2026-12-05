@@ -66,6 +66,23 @@ Sans** (titles) and **IBM Plex Mono** (everything measured). The alarm screen is
 the one place the palette goes full-bleed — orange for "needs you", cream for
 "finished" — so it reads at a glance from across the room.
 
+## Hosting and sharing
+
+The app is static, so you can host it **once** and let anyone use it: they open
+the URL, install the PWA, and point it at their own OpenCode server. Each user
+still runs the bridge locally, because it needs their machine's server and
+password — see [docs/deploy.md](docs/deploy.md).
+
+- Cloudflare Pages (recommended): root directory `app`, build
+  `npm ci && npm run build`, output `dist`. Free, unlimited bandwidth.
+- GitHub Pages project sites break the root-relative asset paths; use a custom
+  domain or a `<user>.github.io` repo instead.
+- Publish the bridge with `cd bridge && npm publish --access public`, then users
+  run `npx opencode-monitor-bridge`.
+- Each user allows your origin once:
+  `opencode service set cors https://<project>.pages.dev` (this restarts their
+  server, so do it before starting agents).
+
 ## Quick start
 
 ### 1. Run the PWA
