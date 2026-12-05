@@ -1,6 +1,5 @@
 {
   "name": "nudge-bridge",
-  "private": true,
   "version": "0.1.0",
   "type": "module",
   "description": "Local Web Push bridge for Nudge. Watches the OpenCode event stream and sends push notifications to paired devices.",
