@@ -330,6 +330,13 @@ export function useMonitor(conn: Connection | null, demo: boolean) {
         return;
       }
       await api?.markViewed(view.session.id, idle);
+      // Explicit phone acknowledgement: the bridge repeats finish alarms until
+      // this appears, even if the desktop app marks the session viewed.
+      await api
+        ?.patchMonitorMeta((meta) => {
+          meta.acks = { ...(meta.acks ?? {}), [view.session.id]: idle };
+        })
+        .catch(() => undefined);
       sessionsRef.current = sessionsRef.current.map((s) =>
         s.id === view.session.id ? { ...s, time: { ...s.time, viewed: idle } } : s,
       );

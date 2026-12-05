@@ -136,6 +136,8 @@ export type MonitorMeta = {
   devices?: Record<string, MonitorDevice>;
   vapid?: { publicKey: string; privateKey: string };
   settings?: Partial<MonitorSettings>;
+  /** sessionID → idle timestamp the user acknowledged on the phone. */
+  acks?: Record<string, number>;
   testAt?: number;
 };
 

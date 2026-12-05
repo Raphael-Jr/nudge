@@ -36,6 +36,7 @@ export class Rules {
     this.options = { ...DEFAULTS, ...options };
 
     this.devices = new Map();
+    this.acks = {};
     this.settings = structuredClone(DEFAULT_SETTINGS);
     this.pending = new Map(); // key → item
     this.finishAlarms = new Map(); // key → { sessionID, idle, sends, lastAt }
@@ -80,6 +81,7 @@ export class Rules {
       }
       this.devices = next;
     }
+    if (meta.acks) this.acks = meta.acks;
     if (typeof meta.testAt === "number" && meta.testAt > this.seenTestAt) {
       this.seenTestAt = meta.testAt;
       // Only honor a fresh request; do not replay an old test on every restart.
@@ -491,7 +493,7 @@ export class Rules {
         continue;
       }
       this.remember(session);
-      if (this.isRunning(session) || (session.time?.viewed ?? 0) >= alarm.idle) {
+      if (this.isRunning(session) || (this.acks[alarm.sessionID] ?? 0) >= alarm.idle) {
         this.finishAlarms.delete(key);
         continue;
       }
