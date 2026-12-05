@@ -1,5 +1,9 @@
 # Hosting and sharing
 
+Live instance: **https://usenudge.pages.dev** (Cloudflare Pages project
+`usenudge`). The names `nudge` and `nudge-me` were already taken at the global
+`*.pages.dev` level, hence `usenudge`.
+
 Two different things are involved, and only one of them can be hosted centrally:
 
 | Piece | Where it runs | Hosted once or per user? |
@@ -24,7 +28,7 @@ Dashboard route:
    - **Root directory:** `app`
    - **Build command:** `npm ci && npm run build`
    - **Build output directory:** `dist`
-4. Deploy. You get `https://<project>.pages.dev`.
+4. Deploy. You get `https://usenudge.pages.dev`.
 
 CLI route, from the repo root:
 
@@ -80,7 +84,7 @@ pm2 save
 4. Allow your hosted origin **once**:
 
    ```bash
-   opencode service set cors https://<project>.pages.dev
+   opencode service set cors https://usenudge.pages.dev
    opencode service restart
    ```
 

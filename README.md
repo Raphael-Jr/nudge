@@ -4,6 +4,8 @@ A pocket command center for OpenCode sessions: see how many agents are running,
 which ones are blocked on an approval or a question, and get an alarm-style push
 when a run finishes while you were away.
 
+**Live app:** <https://usenudge.pages.dev> · **Code:** <https://github.com/Raphael-Jr/nudge>
+
 It is a **PWA** plus a tiny **local bridge**. No cloud account, no relay of ours,
 no inbound port. The phone talks to your OpenCode server directly (OpenTunnel,
 Tailscale, or your LAN), and the bridge sends Web Push straight to Apple/Google
@@ -68,19 +70,23 @@ the one place the palette goes full-bleed — orange for "needs you", cream for
 
 ## Hosting and sharing
 
-The app is static, so you can host it **once** and let anyone use it: they open
-the URL, install the PWA, and point it at their own OpenCode server. Each user
-still runs the bridge locally, because it needs their machine's server and
-password — see [docs/deploy.md](docs/deploy.md).
+Nudge is already deployed at **<https://usenudge.pages.dev>** (Cloudflare Pages,
+free tier). `nudge` and `nudge-me` were taken, so the project is `usenudge`.
 
-- Cloudflare Pages (recommended): root directory `app`, build
-  `npm ci && npm run build`, output `dist`. Free, unlimited bandwidth.
+Anyone can use that URL directly — no clone, no build. Each user still runs the
+bridge locally, because it needs their machine's OpenCode server and password.
+See [docs/deploy.md](docs/deploy.md) for the full walkthrough.
+
+To deploy your own copy:
+
+- Cloudflare Pages: root directory `app`, build `npm ci && npm run build`,
+  output `dist`. Free, unlimited bandwidth.
 - GitHub Pages project sites break the root-relative asset paths; use a custom
   domain or a `<user>.github.io` repo instead.
 - Publish the bridge with `cd bridge && npm publish --access public`, then users
   run `npx nudge-bridge`.
 - Each user allows your origin once:
-  `opencode service set cors https://<project>.pages.dev` (this restarts their
+  `opencode service set cors https://usenudge.pages.dev` (this restarts their
   server, so do it before starting agents).
 
 ## Quick start
