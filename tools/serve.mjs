@@ -23,6 +23,20 @@ const root = resolve(here, "../app/dist");
 const port = Number(process.env.NUDGE_PORT || 8787);
 const upstream = new URL(process.env.OPENCODE_URL || "http://127.0.0.1:28894");
 const password = readPassword();
+const corsOrigin = process.env.NUDGE_CORS_ORIGIN || "https://usenudge.pages.dev";
+
+/** Only the hosted app's origin may read cross-origin responses. */
+function corsHeaders(req) {
+  const origin = req.headers.origin;
+  if (origin !== corsOrigin) return { vary: "origin" };
+  return {
+    "access-control-allow-origin": origin,
+    "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
+    "access-control-allow-headers": "authorization, content-type",
+    "access-control-max-age": "86400",
+    vary: "origin",
+  };
+}
 
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -63,7 +77,7 @@ function proxy(req, res) {
       headers,
     },
     (upRes) => {
-      res.writeHead(upRes.statusCode ?? 502, upRes.headers);
+      res.writeHead(upRes.statusCode ?? 502, { ...upRes.headers, ...corsHeaders(req) });
       // SSE and long responses stream straight through.
       upRes.pipe(res);
     },
@@ -113,8 +127,16 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify({ ok: true, upstream: upstream.origin }));
     return;
   }
-  if (pathname.startsWith("/api/")) proxy(req, res);
-  else staticFile(req, res);
+  if (pathname.startsWith("/api/")) {
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, corsHeaders(req));
+      res.end();
+      return;
+    }
+    proxy(req, res);
+    return;
+  }
+  staticFile(req, res);
 });
 
 server.listen(port, "127.0.0.1", () => {

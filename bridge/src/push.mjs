@@ -31,7 +31,7 @@ export class Pusher {
     for (const device of devices) {
       if (this.dead.has(device.id)) continue;
       try {
-        await webpush.sendNotification(
+        const res = await webpush.sendNotification(
           { endpoint: device.endpoint, keys: device.keys },
           body,
           {
@@ -44,8 +44,10 @@ export class Pusher {
             urgency: payload.level === "critical" ? "high" : "normal",
           },
         );
-        this.log(`push → ${device.name} (${payload.kind ?? "notice"})`);
-        results.push({ device: device.id, ok: true });
+        this.log(
+          `push → ${device.name} (${payload.kind ?? "notice"}) ${res?.statusCode ?? ""}`.trim(),
+        );
+        results.push({ device: device.id, ok: true, status: res?.statusCode });
       } catch (e) {
         const status = e?.statusCode;
         if (status === 404 || status === 410) {

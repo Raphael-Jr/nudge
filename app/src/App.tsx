@@ -1012,6 +1012,9 @@ function SettingsSheet({
               <button className="btn" onClick={() => void testAlarm()}>
                 Test alarm screen
               </button>
+              <button className="btn" onClick={() => void testLocalNotification(onToast)}>
+                Test local notification
+              </button>
             </div>
           </>
         )}
@@ -1155,6 +1158,22 @@ async function testAlarm() {
   setTimeout(() => {
     h.stop();
   }, 6_000);
+}
+
+/** Show a notification directly from the page: isolates OS/Chrome display from FCM delivery. */
+async function testLocalNotification(onToast: (s: string) => void) {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    await reg.showNotification("Nudge local test", {
+      body: "If you can see this, notifications display on this device.",
+      icon: "/icon-192.png",
+      badge: "/badge-96.png",
+      tag: "nudge-local-test",
+    });
+    onToast("Local notification sent");
+  } catch (e) {
+    onToast(e instanceof Error ? e.message : "Local notification failed");
+  }
 }
 
 /* ------------------------------------------------------------------ */
