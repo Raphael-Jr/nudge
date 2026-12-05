@@ -903,6 +903,24 @@ function SettingsSheet({
 
   const api = monitor.api;
 
+  // Reflect the real pairing state, not just the browser permission: a device
+  // pruned by the bridge (410) must show as off so the user can re-pair.
+  useEffect(() => {
+    if (!api) return;
+    let alive = true;
+    void api
+      .monitorSession()
+      .then((session) => {
+        if (!alive) return;
+        const devices = (session?.metadata?.monitor as { devices?: Record<string, unknown> } | undefined)?.devices;
+        setPushOn(!!devices?.[device.id]);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [api, device.id]);
+
   const togglePush = async () => {
     if (!api) return;
     setPushBusy(true);

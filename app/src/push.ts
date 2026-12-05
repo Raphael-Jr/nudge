@@ -94,14 +94,17 @@ export async function enablePush(
 
   const vapid = await keys();
   const reg = await navigator.serviceWorker.ready;
-  const existing = await reg.pushManager.getSubscription();
 
-  const subscription =
-    existing ??
-    (await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToBytes(vapid.publicKey),
-    }));
+  // Always rotate the endpoint. A stale subscription (410 from FCM) is
+  // indistinguishable from a live one in the browser, and reusing it means
+  // the bridge keeps pushing into a dead endpoint.
+  const existing = await reg.pushManager.getSubscription();
+  if (existing) await existing.unsubscribe();
+
+  const subscription = await reg.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToBytes(vapid.publicKey),
+  });
 
   const json = subscription.toJSON() as {
     endpoint: string;
