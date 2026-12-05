@@ -125,6 +125,10 @@ export type MonitorSettings = {
   privacy: boolean;
   /** Also send a finish push when the session was already viewed. */
   finishWhenViewed: boolean;
+  /** Repeat finish pushes until the session is viewed/acknowledged. */
+  finishAlarm: boolean;
+  finishRepeatSeconds: number;
+  finishMaxRepeats: number;
 };
 
 export type MonitorMeta = {

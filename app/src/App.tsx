@@ -222,6 +222,7 @@ export default function App() {
             setDetailId(alarmView.session.id);
             setAlarmFor(null);
           }}
+          onAcknowledge={() => void monitor.markSeen(alarmView)}
         />
       )}
 
@@ -901,6 +902,7 @@ function SettingsSheet({
   const [quiet, setQuiet] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [finishAlways, setFinishAlways] = useState(false);
+  const [finishAlarm, setFinishAlarm] = useState(true);
 
   const api = monitor.api;
 
@@ -915,8 +917,9 @@ function SettingsSheet({
         if (!alive) return;
         const devices = (session?.metadata?.monitor as { devices?: Record<string, unknown> } | undefined)?.devices;
         setPushOn(!!devices?.[device.id]);
-        const settings = (session?.metadata?.monitor as { settings?: { finishWhenViewed?: boolean } } | undefined)?.settings;
+        const settings = (session?.metadata?.monitor as { settings?: { finishWhenViewed?: boolean; finishAlarm?: boolean } } | undefined)?.settings;
         if (typeof settings?.finishWhenViewed === "boolean") setFinishAlways(settings.finishWhenViewed);
+        if (typeof settings?.finishAlarm === "boolean") setFinishAlarm(settings.finishAlarm);
       })
       .catch(() => undefined);
     return () => {
@@ -1012,6 +1015,28 @@ function SettingsSheet({
                     void api
                       .patchMonitorMeta((meta) => {
                         meta.settings = { ...(meta.settings ?? {}), finishWhenViewed: next };
+                      })
+                      .catch(() => undefined);
+                }}
+              >
+                <span />
+              </button>
+            </div>
+
+            <div className="setting-row">
+              <div>
+                <b>Repeat finish alarm</b>
+                <span>every 30s until I open it</span>
+              </div>
+              <button
+                className={`switch ${finishAlarm ? "switch-on" : ""}`}
+                onClick={() => {
+                  const next = !finishAlarm;
+                  setFinishAlarm(next);
+                  if (api)
+                    void api
+                      .patchMonitorMeta((meta) => {
+                        meta.settings = { ...(meta.settings ?? {}), finishAlarm: next };
                       })
                       .catch(() => undefined);
                 }}
@@ -1132,10 +1157,12 @@ function AlarmOverlay({
   view,
   onClose,
   onOpen,
+  onAcknowledge,
 }: {
   view: SessionView;
   onClose: () => void;
   onOpen: () => void;
+  onAcknowledge: () => void;
 }) {
   const [handle, setHandle] = useState<AlarmHandle | null>(null);
   const [audible, setAudible] = useState(false);
@@ -1187,6 +1214,7 @@ function AlarmOverlay({
         <button
           className="alarm-btn alarm-btn-primary"
           onClick={() => {
+            onAcknowledge();
             stopAlarm();
             onOpen();
           }}
@@ -1209,6 +1237,7 @@ function AlarmOverlay({
         <button
           className="alarm-btn alarm-btn-quiet"
           onClick={() => {
+            onAcknowledge();
             stopAlarm();
             onClose();
           }}

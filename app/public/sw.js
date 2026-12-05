@@ -92,12 +92,13 @@ self.addEventListener("push", (event) => {
     tag,
     url,
     level = "normal",
+    alarm = false,
     sessionID,
     silent = false,
     badge,
   } = payload;
 
-  const critical = level === "critical";
+  const critical = level === "critical" || alarm;
 
   /** @type {NotificationOptions & { app_badge?: number }} */
   const options = {

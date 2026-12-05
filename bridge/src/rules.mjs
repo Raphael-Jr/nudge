@@ -16,6 +16,9 @@ const DEFAULT_SETTINGS = {
   quietHours: { enabled: false, start: "23:00", end: "08:00", criticalOnly: true },
   privacy: false,
   finishWhenViewed: false,
+  finishAlarm: true,
+  finishRepeatSeconds: 30,
+  finishMaxRepeats: 8,
 };
 
 const DEFAULTS = {
@@ -35,6 +38,7 @@ export class Rules {
     this.devices = new Map();
     this.settings = structuredClone(DEFAULT_SETTINGS);
     this.pending = new Map(); // key → item
+    this.finishAlarms = new Map(); // key → { sessionID, idle, sends, lastAt }
     this.sent = new Map(); // dedupe key → timestamp
     this.sessions = new Map(); // id → SessionInfo
     this.seenTestAt = 0;
@@ -377,7 +381,8 @@ export class Rules {
 
     const results = await this.pusher.send(this.deviceList("finish"), {
       kind: "finish",
-      level: "normal",
+      level: this.settings.finishAlarm ? "critical" : "normal",
+      alarm: this.settings.finishAlarm,
       title: "Finished",
       body,
       tag: `nudge-finish-${sessionID}`,
@@ -385,6 +390,9 @@ export class Rules {
       sessionID,
       badge: 0,
     });
+    if (this.settings.finishAlarm) {
+      this.finishAlarms.set(key, { sessionID, idle, sends: 1, lastAt: this.now() });
+    }
     const dead = results.filter((r) => r.gone).map((r) => r.device);
     if (dead.length) await this.pruneDead(dead);
   }
@@ -471,6 +479,41 @@ export class Rules {
       if (now - item.lastAt < this.settings.repeatSeconds * 1000) continue;
       if (this.inQuietHours() && !this.settings.quietHours.criticalOnly) continue;
       await this.pushPending(key, item.sends + 1);
+    }
+
+    // Finish alarms: repeat until the session is viewed, running again, or the
+    // cap is hit. This is the "can't miss it" behaviour; on Android the tag
+    // replaces the previous notification and re-alerts.
+    for (const [key, alarm] of this.finishAlarms) {
+      const session = await this.api.session(alarm.sessionID).catch(() => undefined);
+      if (!session) {
+        this.finishAlarms.delete(key);
+        continue;
+      }
+      this.remember(session);
+      if (this.isRunning(session) || (session.time?.viewed ?? 0) >= alarm.idle) {
+        this.finishAlarms.delete(key);
+        continue;
+      }
+      if (alarm.sends >= this.settings.finishMaxRepeats) {
+        this.finishAlarms.delete(key);
+        continue;
+      }
+      if (now - alarm.lastAt < this.settings.finishRepeatSeconds * 1000) continue;
+
+      alarm.sends += 1;
+      alarm.lastAt = now;
+      const project = this.project(session);
+      await this.pusher.send(this.deviceList("finish"), {
+        kind: "finish",
+        level: "critical",
+        alarm: true,
+        title: "Still finished",
+        body: this.settings.privacy ? project : `${project} · tap to open`,
+        tag: `nudge-finish-${alarm.sessionID}`,
+        url: `/?attention=${encodeURIComponent(alarm.sessionID)}`,
+        sessionID: alarm.sessionID,
+      });
     }
 
     // Forget old dedupe entries so the maps do not grow forever.
