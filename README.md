@@ -33,8 +33,9 @@ app with the Critical Alerts entitlement). What this does instead:
    allowed apps so Focus doesn't silence it).
 2. The notification **repeats** every 90 seconds while the item is unresolved —
    the alarm is server-driven, so it works even when the app is closed.
-3. Tapping it opens a full-screen takeover: black/red, giant type, looping tone,
-   vibration on Android, screen wake lock.
+3. Tapping it opens a full-screen takeover: signal-orange (or paper-cream when a
+   run has finished), giant type, looping tone, vibration on Android, screen
+   wake lock.
 
 On Android the notification is also sticky (`requireInteraction`) and vibrates.
 If you need a literal klaxon at 3am, see [docs/roadmap.md](docs/roadmap.md) for
@@ -47,6 +48,23 @@ app/        Vite + React PWA (dashboard, actions, push subscription, alarm)
 bridge/     Node service on the OpenCode machine (event stream → Web Push)
 docs/       research, architecture, roadmap
 ```
+
+## Design
+
+The interface is an **instrument panel**, not a dashboard template. Flat
+surfaces, 1px hairline rules, registration marks at panel corners, numbered
+rows, uppercase mono labels, and tabular numerals. Colour is a signal and
+nothing else:
+
+- `#b6e36b` lime — working
+- `#ffb000` amber — a question is waiting
+- `#ff5a36` signal orange — approval needed, or a run failed
+- `#ece7db` cream — finished while you were away
+
+No gradients, no blur, no glow, no shadows. Type is self-hosted **IBM Plex
+Sans** (titles) and **IBM Plex Mono** (everything measured). The alarm screen is
+the one place the palette goes full-bleed — orange for "needs you", cream for
+"finished" — so it reads at a glance from across the room.
 
 ## Quick start
 

@@ -8,8 +8,18 @@
  * full option set, so the same payload feels "sticky + buzzing" there.
  */
 
-const CACHE = "ocm-shell-v1";
-const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg", "/icon-192.png"];
+const CACHE = "ocm-shell-v2";
+const SHELL = [
+  "/",
+  "/index.html",
+  "/manifest.webmanifest",
+  "/icon.svg",
+  "/icon-192.png",
+  "/fonts/ibm-plex-sans-var.woff2",
+  "/fonts/ibm-plex-mono-400.woff2",
+  "/fonts/ibm-plex-mono-500.woff2",
+  "/fonts/ibm-plex-mono-600.woff2",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -57,7 +67,7 @@ self.addEventListener("fetch", (event) => {
         hit ||
         fetch(req)
           .then((res) => {
-            if (res.ok && url.pathname.startsWith("/assets/")) {
+            if (res.ok && (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/fonts/"))) {
               const copy = res.clone();
               void caches.open(CACHE).then((c) => c.put(req, copy));
             }

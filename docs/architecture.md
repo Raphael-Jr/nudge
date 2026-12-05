@@ -149,6 +149,8 @@ Stored in the `OpenCode Monitor` session's metadata, so it follows the server
 
 - Plain ESM, no build step in `bridge/`.
 - The app has exactly one runtime dependency: React.
-- All colours/radii live in `:root` in `styles.css`.
+- All colours/radii live in `:root` in `styles.css`. Fonts are self-hosted in
+  `app/public/fonts` (no CDN), so the PWA renders identically offline.
+- No gradients, blur, or shadows: colour is reserved for state.
 - No `any` in app code except event payloads (`Record<string, any>`), which are
   untyped on the wire.

@@ -56,8 +56,12 @@ node test/rules-test.mjs
   `Record<string, any>`.
 - The bridge stays plain `.mjs` with named exports and small classes.
 - UI copy is lowercase-leaning, terse, no exclamation marks.
-- One accent colour per state: live = `#3ddc97`, warn = `#ffb020`,
-  danger = `#ff5a5f`, done = `#6ea8fe`.
+- One signal colour per state: working = `#b6e36b`, question = `#ffb000`,
+  approval/failure = `#ff5a36`, finished = `#ece7db`.
+- Instrument-panel rules: flat surfaces, 1px hairlines, no gradients, no blur,
+  no shadows. Type: IBM Plex Sans (variable) + IBM Plex Mono, self-hosted.
+- Numbers are zero-padded and tabular (`02`, not `2`) — it is a counter, not a
+  sentence.
 - Mobile-first; test at 390×844 before anything else.
 
 ## Testing

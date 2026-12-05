@@ -222,8 +222,11 @@ function Summary({
   const longest = s?.views.filter((v) => v.running).sort((a, b) => a.since - b.since)[0];
 
   return (
-    <section className={`hero ${needs ? "hero-alert" : running ? "hero-live" : "hero-clear"}`}>
-      <div className="hero-glow" />
+    <section className={`hero panel ${needs ? "hero-alert" : running ? "hero-live" : "hero-clear"}`}>
+      <i className="corner tl" />
+      <i className="corner tr" />
+      <i className="corner bl" />
+      <i className="corner br" />
       <div className="hero-top">
         <span className="hero-kicker">
           {needs ? "attention required" : running ? "work in progress" : "all clear"}
@@ -231,7 +234,7 @@ function Summary({
         <span className="hero-time">{new Date(now).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
       </div>
       <div className="hero-body">
-        <div className="hero-number">{needs || running}</div>
+        <div className="hero-number">{String(needs || running).padStart(2, "0")}</div>
         <div className="hero-copy">
           <strong>{needs ? (needs === 1 ? "session needs you" : "sessions need you") : running ? "agents running" : "nothing running"}</strong>
           <span>
@@ -247,6 +250,7 @@ function Summary({
           </span>
         </div>
       </div>
+      <Meter views={s?.views ?? []} />
       <div className="hero-stats">
         <Stat label="working" value={running} tone="live" />
         <Stat label="needs you" value={needs} tone="warn" />
@@ -259,8 +263,35 @@ function Summary({
 function Stat({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
     <div className={`stat stat-${tone} ${value ? "stat-on" : ""}`}>
-      <b>{value}</b>
+      <b>{String(value).padStart(2, "0")}</b>
       <span>{label}</span>
+    </div>
+  );
+}
+
+/** One segment per session: the fastest read of "what is the machine doing". */
+function Meter({ views }: { views: SessionView[] }) {
+  if (!views.length) {
+    return (
+      <div className="meter" aria-hidden="true">
+        <span className="meter-empty" />
+      </div>
+    );
+  }
+  return (
+    <div className="meter" aria-hidden="true">
+      {views.slice(0, 24).map((v) => {
+        const state = v.needs
+          ? v.needs === "permission"
+            ? "danger"
+            : "warn"
+          : v.running
+            ? "live"
+            : v.recent
+              ? "done"
+              : "idle";
+        return <span key={v.session.id} className={`meter-seg is-${state}`} />;
+      })}
     </div>
   );
 }
@@ -286,9 +317,10 @@ function AttentionSection({
     <section className="section">
       <SectionHead title="Needs you" count={views.length} tone="warn" />
       <div className="stack">
-        {views.map((v) => (
+        {views.map((v, i) => (
           <AttentionCard
             key={v.session.id}
+            index={i + 1}
             view={v}
             monitor={monitor}
             now={now}
@@ -307,12 +339,16 @@ function AttentionCard({
   now,
   onOpen,
   onToast,
+  index,
+  compact,
 }: {
   view: SessionView;
   monitor: Monitor;
   now: number;
   onOpen: () => void;
   onToast: (s: string) => void;
+  index?: number;
+  compact?: boolean;
 }) {
   const permission = view.permissions[0];
   const form = view.forms[0];
@@ -340,16 +376,19 @@ function AttentionCard({
   return (
     <article className={`card card-${permission ? "danger" : "warn"}`}>
       <div className="card-top">
+        <span className="card-code">
+          {compact ? "ACTION REQUIRED" : index ? `REQ ${String(index).padStart(2, "0")}` : "REQUEST"}
+        </span>
         <span className={`pill pill-${permission ? "danger" : "warn"}`}>
           {permission ? "approval" : "question"}
         </span>
         <span className="card-when">{timeAgo(view.session.time.updated)}</span>
       </div>
 
-      <button className="card-title" onClick={onOpen}>
+      <button className="card-title" onClick={onOpen} hidden={compact}>
         {view.session.title ?? "Untitled session"}
       </button>
-      <div className="card-project">
+      <div className="card-project" hidden={compact}>
         {view.project}
         {view.subagents ? ` · ${view.subagents} subagents` : ""}
         {view.running ? ` · running ${formatDuration(now - view.since)}` : ""}
@@ -546,8 +585,8 @@ function RunningSection({
     <section className="section">
       <SectionHead title="Running" count={views.length} tone="live" />
       <div className="stack">
-        {views.map((v) => (
-          <SessionRow key={v.session.id} view={v} now={now} onOpen={() => onOpen(v.session.id)} onAlarm={() => onAlarm(v.session.id)} />
+        {views.map((v, i) => (
+          <SessionRow key={v.session.id} index={i + 1} view={v} now={now} onOpen={() => onOpen(v.session.id)} onAlarm={() => onAlarm(v.session.id)} />
         ))}
       </div>
     </section>
@@ -570,8 +609,8 @@ function DoneSection({ monitor, onOpen }: { monitor: Monitor; onOpen: (id: strin
         }
       />
       <div className="stack">
-        {views.map((v) => (
-          <SessionRow key={v.session.id} view={v} now={Date.now()} onOpen={() => onOpen(v.session.id)} />
+        {views.map((v, i) => (
+          <SessionRow key={v.session.id} index={i + 1} view={v} now={Date.now()} onOpen={() => onOpen(v.session.id)} />
         ))}
       </div>
     </section>
@@ -583,16 +622,19 @@ function SessionRow({
   now,
   onOpen,
   onAlarm,
+  index,
 }: {
   view: SessionView;
   now: number;
   onOpen: () => void;
   onAlarm?: () => void;
+  index: number;
 }) {
   const t = view.session.tokens;
   return (
     <div className={`row row-${view.accent}`}>
       <button className="row-main" onClick={onOpen}>
+        <span className="row-index">{String(index).padStart(2, "0")}</span>
         <span className={`pulse pulse-${view.accent}`} />
         <span className="row-body">
           <span className="row-title">{view.session.title ?? "Untitled session"}</span>
@@ -609,7 +651,6 @@ function SessionRow({
           ) : (
             <span className="muted">{timeAgo(view.session.time.idle ?? view.session.time.updated)}</span>
           )}
-          <Chevron />
         </span>
       </button>
       {onAlarm && (
@@ -633,11 +674,11 @@ function SectionHead({
   action?: ReactNode;
 }) {
   return (
-    <div className="section-head">
-      <span className={`section-dot section-dot-${tone}`} />
+    <div className="section-head" data-tone={tone}>
+      <span className="section-mark" />
       <h2>{title}</h2>
-      <span className="section-count">{count}</span>
-      <span className="section-spacer" />
+      <span className="section-count">{String(count).padStart(2, "0")}</span>
+      <span className="section-rule" />
       {action}
     </div>
   );
@@ -728,7 +769,7 @@ function DetailSheet({
 
       {(view.needs || view.permissions.length > 0) && (
         <div className="stack">
-          <AttentionCard view={view} monitor={monitor} now={now} onOpen={() => undefined} onToast={onToast} />
+          <AttentionCard view={view} monitor={monitor} now={now} onOpen={() => undefined} onToast={onToast} compact />
         </div>
       )}
 
@@ -1053,7 +1094,7 @@ function AlarmOverlay({
         if (!audible && handle) void handle.retryAudio().then(setAudible);
       }}
     >
-      <div className="alarm-ring" />
+      <div className="alarm-strip" />
       <div className="alarm-top">
         <span className="alarm-kicker">{kind}</span>
         <span className="alarm-clock">
@@ -1148,9 +1189,12 @@ function ConnectScreen({
 
   return (
     <div className="connect">
-      <div className="connect-glow" />
       <div className="connect-card">
-        <Logo size={52} />
+        <i className="corner tl" />
+        <i className="corner tr" />
+        <i className="corner bl" />
+        <i className="corner br" />
+        <Logo size={48} />
         <h1>OpenCode Monitor</h1>
         <p className="connect-sub">
           A pocket command center for your agents. Watch sessions, approve tool calls and answer
@@ -1293,10 +1337,10 @@ function lastText(messages: MessageInfo[]): string | undefined {
 function Logo({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true">
-      <rect width="512" height="512" rx="116" fill="#101216" />
-      <path d="M150 190l58 66-58 66" fill="none" stroke="#e8eaed" strokeWidth="34" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M250 322h118" fill="none" stroke="#e8eaed" strokeWidth="34" strokeLinecap="round" />
-      <circle cx="382" cy="150" r="30" fill="#3ddc97" />
+      <rect width="512" height="512" rx="116" fill="#141311" />
+      <path d="M150 190l58 66-58 66" fill="none" stroke="#ece7db" strokeWidth="34" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M250 322h118" fill="none" stroke="#ece7db" strokeWidth="34" strokeLinecap="round" />
+      <rect x="356" y="124" width="52" height="52" fill="#b6e36b" />
     </svg>
   );
 }
