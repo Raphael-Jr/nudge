@@ -1,6 +1,6 @@
 {
-  "name": "OpenCode Monitor",
-  "short_name": "Monitor",
+  "name": "Nudge",
+  "short_name": "Nudge",
   "description": "Away-from-keyboard command center for OpenCode sessions.",
   "id": "/",
   "start_url": "/",

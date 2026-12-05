@@ -1,11 +1,11 @@
 {
-  "name": "opencode-monitor-bridge",
+  "name": "nudge-bridge",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Local Web Push bridge for OpenCode Monitor. Watches the OpenCode event stream and sends push notifications to paired devices.",
+  "description": "Local Web Push bridge for Nudge. Watches the OpenCode event stream and sends push notifications to paired devices.",
   "bin": {
-    "opencode-monitor-bridge": "src/index.mjs"
+    "nudge-bridge": "src/index.mjs"
   },
   "scripts": {
     "start": "node src/index.mjs",

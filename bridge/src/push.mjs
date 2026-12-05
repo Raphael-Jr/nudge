@@ -36,7 +36,7 @@ export class Pusher {
           body,
           {
             vapidDetails: {
-              subject: process.env.VAPID_SUBJECT || "mailto:monitor@localhost",
+              subject: process.env.VAPID_SUBJECT || "mailto:nudge@localhost",
               publicKey: device.vapid.publicKey,
               privateKey: privateKeyBase64Url(device.vapid.privateKey),
             },

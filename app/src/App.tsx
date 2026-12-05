@@ -116,7 +116,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           <Logo />
-          <span>monitor</span>
+          <span>nudge</span>
         </div>
         <div className={`conn conn-${monitor.status}`} title={monitor.error || "Connected"}>
           <span className="conn-dot" />
@@ -1042,7 +1042,7 @@ function SettingsSheet({
       <div className="settings-block">
         <div className="detail-label">about</div>
         <p className="muted small">
-          OpenCode Monitor talks to your OpenCode server over HTTPS and never stores session content on
+          Nudge talks to your OpenCode server over HTTPS and never stores session content on
           any server of ours. There is no server of ours.
         </p>
       </div>
@@ -1195,7 +1195,7 @@ function ConnectScreen({
         <i className="corner bl" />
         <i className="corner br" />
         <Logo size={48} />
-        <h1>OpenCode Monitor</h1>
+        <h1>Nudge</h1>
         <p className="connect-sub">
           A pocket command center for your agents. Watch sessions, approve tool calls and answer
           questions from anywhere.

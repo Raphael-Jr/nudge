@@ -1,4 +1,4 @@
-/* OpenCode Monitor service worker.
+/* Nudge service worker.
  *
  * Push payload shape (sent by the local bridge):
  *   { title, body, tag, url, level: "critical"|"normal"|"low", sessionID, silent }
@@ -8,7 +8,7 @@
  * full option set, so the same payload feels "sticky + buzzing" there.
  */
 
-const CACHE = "ocm-shell-v2";
+const CACHE = "nudge-shell-v1";
 const SHELL = [
   "/",
   "/index.html",
@@ -83,11 +83,11 @@ self.addEventListener("push", (event) => {
   try {
     payload = event.data ? event.data.json() : {};
   } catch {
-    payload = { title: "OpenCode Monitor", body: event.data ? event.data.text() : "" };
+    payload = { title: "Nudge", body: event.data ? event.data.text() : "" };
   }
 
   const {
-    title = "OpenCode Monitor",
+    title = "Nudge",
     body = "",
     tag,
     url,
@@ -102,7 +102,7 @@ self.addEventListener("push", (event) => {
   /** @type {NotificationOptions & { app_badge?: number }} */
   const options = {
     body,
-    tag: tag || `ocm-${Date.now()}`,
+    tag: tag || `nudge-${Date.now()}`,
     data: { url: url || "/?attention=needs", sessionID: sessionID || null },
     silent,
     renotify: critical,

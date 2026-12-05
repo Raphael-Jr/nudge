@@ -41,7 +41,7 @@ services.
   (`permission` → `question` → `running` → `unseen` → `idle`).
 - **Actions**: approve/deny, answer a form, interrupt, mark seen, send a prompt.
 - **Push**: `push.ts` generates a P-256 VAPID keypair, subscribes, and merges the
-  device into `metadata.monitor.devices` on the `OpenCode Monitor` session.
+  device into `metadata.monitor.devices` on the `Nudge Device Sync` session.
 - **Alarm**: `alarm.ts` + `/?attention=<id>` → full-screen overlay with a
   WebAudio two-tone loop, vibration (Android), wake lock.
 - **Service worker**: notification rendering, click routing, app-shell cache.
@@ -65,7 +65,7 @@ services.
 ```
 PWA                         Server                         Bridge
  │  POST /api/session         │                              │
- │  {title:"OpenCode Monitor"}│                              │
+ │  {title:"Nudge Device Sync"}│                              │
  ├───────────────────────────▶│                              │
  │                            │  session.metadata.updated    │
  │                            ├─────────────────────────────▶│
@@ -128,7 +128,7 @@ MonitorMeta = {
 }
 ```
 
-Stored in the `OpenCode Monitor` session's metadata, so it follows the server
+Stored in the `Nudge Device Sync` session's metadata, so it follows the server
 (and the user's backups) instead of a random file.
 
 ## Failure modes
@@ -143,7 +143,7 @@ Stored in the `OpenCode Monitor` session's metadata, so it follows the server
 | Device uninstalled | Push service returns 410 → device pruned from metadata |
 | Push service throttles | TTL/urgency still set; repeats continue until resolved |
 | Duplicate events | Pending map keyed by request/form ID; finish deduped by `idle` |
-| Monitoring the monitor | The `OpenCode Monitor` session is empty and never prompted |
+| Monitoring the monitor | The `Nudge Device Sync` session is empty and never prompted |
 
 ## Conventions
 

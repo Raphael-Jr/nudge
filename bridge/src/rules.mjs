@@ -306,7 +306,7 @@ export class Rules {
       level: "critical",
       title,
       body,
-      tag: `ocm-${item.kind}-${item.sessionID}`,
+      tag: `nudge-${item.kind}-${item.sessionID}`,
       url: `/?attention=${encodeURIComponent(item.sessionID)}`,
       sessionID: item.sessionID,
       badge: this.pending.size,
@@ -361,7 +361,7 @@ export class Rules {
       level: "normal",
       title: "Finished",
       body,
-      tag: `ocm-finish-${sessionID}`,
+      tag: `nudge-finish-${sessionID}`,
       url: `/?attention=${encodeURIComponent(sessionID)}`,
       sessionID,
       badge: 0,
@@ -392,7 +392,7 @@ export class Rules {
       level: "critical",
       title: "Run failed",
       body,
-      tag: `ocm-fail-${sessionID}`,
+      tag: `nudge-fail-${sessionID}`,
       url: `/?attention=${encodeURIComponent(sessionID)}`,
       sessionID,
       badge: this.pending.size,
@@ -418,7 +418,7 @@ export class Rules {
       level: "low",
       title: "Retrying",
       body,
-      tag: `ocm-retry-${sessionID}`,
+      tag: `nudge-retry-${sessionID}`,
       url: `/?attention=${encodeURIComponent(sessionID)}`,
       sessionID,
     });
@@ -429,9 +429,9 @@ export class Rules {
     const results = await this.pusher.send(this.deviceList("all"), {
       kind: "test",
       level: "critical",
-      title: "OpenCode Monitor",
+      title: "Nudge",
       body: "Bridge connected. This is what an alert feels like.",
-      tag: "ocm-test",
+      tag: "nudge-test",
       url: "/?attention=needs",
     });
     this.log(`test push: ${JSON.stringify(results)}`);

@@ -1,4 +1,4 @@
-# AGENTS.md — opencode-monitor
+# AGENTS.md — nudge
 
 Project context for AI coding agents working in this repo.
 
@@ -44,7 +44,7 @@ node test/rules-test.mjs
    - replies to permissions/forms,
    - sends prompts the user typed,
    - marks sessions viewed,
-   - writes the `monitor` key on the `OpenCode Monitor` session's metadata.
+   - writes the `monitor` key on the `Nudge Device Sync` session's metadata.
 5. **PWA must work without push.** The dashboard is useful alone; push is
    additive and must fail soft.
 6. **iOS limits are documented, not worked around with hacks.** No claims of a

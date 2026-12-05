@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * opencode-monitor-bridge
+ * nudge-bridge
  *
  * Runs on the machine that hosts OpenCode. It watches the server event stream
  * and sends Web Push notifications to devices paired from the PWA. No inbound

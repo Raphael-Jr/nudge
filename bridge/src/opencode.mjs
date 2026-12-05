@@ -51,8 +51,8 @@ export class OpenCodeHttp {
   }
 
   async monitorSession() {
-    const r = await this.request(`/api/session?search=OpenCode%20Monitor&limit=20`);
-    return (r.data ?? []).find((s) => s.title === "OpenCode Monitor");
+    const r = await this.request(`/api/session?search=Nudge%20Device%20Sync&limit=20`);
+    return (r.data ?? []).find((s) => s.title === "Nudge");
   }
 
   async updateMetadata(sessionID, metadata) {

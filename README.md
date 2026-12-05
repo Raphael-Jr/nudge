@@ -1,4 +1,4 @@
-# OpenCode Monitor
+# Nudge
 
 A pocket command center for OpenCode sessions: see how many agents are running,
 which ones are blocked on an approval or a question, and get an alarm-style push
@@ -78,7 +78,7 @@ password — see [docs/deploy.md](docs/deploy.md).
 - GitHub Pages project sites break the root-relative asset paths; use a custom
   domain or a `<user>.github.io` repo instead.
 - Publish the bridge with `cd bridge && npm publish --access public`, then users
-  run `npx opencode-monitor-bridge`.
+  run `npx nudge-bridge`.
 - Each user allows your origin once:
   `opencode service set cors https://<project>.pages.dev` (this restarts their
   server, so do it before starting agents).
@@ -120,7 +120,7 @@ Discovery reads `~/.config/opencode/service.json` and asks the bundled
 3. **iPhone:** Safari → Share → **Add to Home Screen**, then open it from the
    icon. Push only works for the installed web app.
 4. In the app: **Settings → Push to this device**.
-5. The app creates a session titled `OpenCode Monitor` and stores the push
+5. The app creates a session titled `Nudge Device Sync` and stores the push
    subscription in that session's metadata. The bridge reads it from there.
 6. **Settings → Send test push**.
 
@@ -151,7 +151,7 @@ exposure at all.)
 ### 5. Keep the bridge running
 
 ```bash
-pm2 start bridge/src/index.mjs --name opencode-monitor
+pm2 start bridge/src/index.mjs --name nudge
 pm2 save
 pm2-startup install   # or pm2-windows-startup on Windows
 ```

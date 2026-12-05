@@ -92,7 +92,7 @@ const result = await pusher.send([device], {
   level: "critical",
   title: "Approval needed",
   body: "bash: npm test",
-  tag: "ocm-permission-ses_x",
+  tag: "nudge-permission-ses_x",
   url: "/?attention=ses_x",
 });
 check("pusher reports success", result[0]?.ok === true, JSON.stringify(result));

@@ -30,7 +30,7 @@ CLI route, from the repo root:
 
 ```bash
 cd app && npm ci && npm run build && cd ..
-npx wrangler pages deploy app/dist --project-name opencode-monitor
+npx wrangler pages deploy app/dist --project-name usenudge
 ```
 
 Optional custom domain: Pages → Custom domains. TLS is automatic.
@@ -59,16 +59,15 @@ The package is set up with `bin`, `files: ["src"]`, and `engines: node >=20`, so
 users run:
 
 ```bash
-npx opencode-monitor-bridge
+npx nudge-bridge
 ```
 
-The name `opencode-monitor-bridge` was available on npm when this was written;
-`opencode-monitor` was already taken. Rename in `bridge/package.json` if needed.
+The package name `nudge-bridge` is set in `bridge/package.json`; change it if you fork under a scope.
 
 For autostart, point pm2 at the installed binary:
 
 ```bash
-pm2 start "npx opencode-monitor-bridge" --name opencode-monitor
+pm2 start "npx nudge-bridge" --name nudge
 pm2 save
 ```
 
@@ -88,7 +87,7 @@ pm2 save
    ⚠️ This restarts the OpenCode server and drops running agents. Tell people to
    do it before starting work.
 
-5. Run the bridge: `npx opencode-monitor-bridge`.
+5. Run the bridge: `npx nudge-bridge`.
 6. In the app: **Settings → Push to this device → Send test push**.
 
 If a user changes their server password, they re-enter it in the app. If the

@@ -133,7 +133,7 @@ export type MonitorMeta = {
   testAt?: number;
 };
 
-export const MONITOR_SESSION_TITLE = "OpenCode Monitor";
+export const MONITOR_SESSION_TITLE = "Nudge Device Sync";
 
 /** Error carrying the HTTP status so the UI can explain 401 vs CORS vs 404. */
 export class ApiError extends Error {

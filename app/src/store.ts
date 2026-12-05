@@ -3,11 +3,11 @@
 import type { Connection } from "./api";
 
 const K = {
-  conn: "ocm.connection",
-  device: "ocm.device",
-  vapid: "ocm.vapid",
-  filters: "ocm.filters",
-  demo: "ocm.demo",
+  conn: "nudge.connection",
+  device: "nudge.device",
+  vapid: "nudge.vapid",
+  filters: "nudge.filters",
+  demo: "nudge.demo",
 } as const;
 
 function read<T>(key: string): T | null {
